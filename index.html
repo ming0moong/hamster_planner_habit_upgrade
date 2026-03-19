@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Hamster Planner</title>
+
+  <meta name="theme-color" content="#6a8de0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Hamster Planner" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="귀엽고 산뜻한 햄스터 투두 플래너" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --bg1: #eef4ff;
+      --bg2: #dfe9ff;
+      --panel: rgba(255, 255, 255, 0.84);
+      --panel-strong: rgba(255, 255, 255, 0.95);
+      --line: rgba(123, 146, 190, 0.18);
+      --primary: #6a8de0;
+      --primary-dark: #5778c9;
+      --text: #22324d;
+      --sub: #73809a;
+      --success: #d7f3df;
+      --mid: #fff0be;
+      --low: #ffdfe0;
+      --habit-bg: #eef3ff;
+      --habit-chip: #dde7ff;
+      --shadow: 0 20px 50px rgba(73, 101, 160, 0.18);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(255,255,255,0.9), transparent 28%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      display: flex;
+      justify-content: center;
+      padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    }
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.75);
+      border-radius: 34px;
+      backdrop-filter: blur(22px);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .app::before {
+      content: "";
+      position: absolute;
+      inset: -80px auto auto -60px;
+      width: 180px;
+      height: 180px;
+      background: rgba(255,255,255,0.42);
+      border-radius: 50%;
+      filter: blur(10px);
+      pointer-events: none;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand-wrap {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .brand-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #7ea2f0, #6b88da);
+      display: grid;
+      place-items: center;
+      color: white;
+      font-size: 26px;
+      box-shadow: 0 10px 22px rgba(87, 120, 201, 0.28);
+      flex-shrink: 0;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.04em;
+      margin-bottom: 3px;
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin-top: 3px;
+      color: var(--sub);
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill, .icon-btn, .add-btn, .install-btn, .soft-btn {
+      border: none;
+      cursor: pointer;
+      transition: 0.18s ease;
+      font: inherit;
+    }
+
+    .pill {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.76);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 18px rgba(90, 115, 161, 0.08);
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.78);
+      font-size: 17px;
+      box-shadow: 0 8px 18px rgba(90, 115, 161, 0.08);
+    }
+
+    .install-btn, .add-btn {
+      background: linear-gradient(180deg, #7ea2f0, #6a8de0);
+      color: white;
+      box-shadow: 0 12px 22px rgba(106, 141, 224, 0.28);
+    }
+
+    .install-btn {
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .soft-btn {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--habit-chip);
+      color: var(--primary-dark);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .hero {
+      background: linear-gradient(180deg, rgba(255,255,255,0.76), rgba(255,255,255,0.66));
+      border: 1px solid rgba(255,255,255,0.8);
+      border-radius: 28px;
+      padding: 16px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .hamster-card {
+      width: 90px;
+      height: 90px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, #7ea2f0, #6888db);
+      box-shadow: 0 14px 28px rgba(106, 141, 224, 0.28);
+      display: grid;
+      place-items: center;
+      font-size: 42px;
+      transition: transform 0.3s ease;
+    }
+
+    .hero h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .hero p {
+      margin: 5px 0 0;
+      color: var(--sub);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .stat {
+      background: rgba(255,255,255,0.78);
+      border: 1px solid rgba(255,255,255,0.74);
+      border-radius: 18px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--sub);
+      margin-bottom: 5px;
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .section {
+      margin-top: 14px;
+      background: var(--panel-strong);
+      border: 1px solid rgba(255,255,255,0.78);
+      border-radius: 24px;
+      padding: 15px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--sub);
+    }
+
+    .calendar-labels, .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .weekday {
+      text-align: center;
+      font-size: 11px;
+      color: var(--sub);
+      padding-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .calendar-cell {
+      min-height: 42px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      background: rgba(244, 247, 255, 0.72);
+      border: 1px solid transparent;
+    }
+
+    .calendar-cell.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .calendar-cell.today {
+      background: linear-gradient(180deg, #6f94ea, #5f84dd) !important;
+      color: white;
+      box-shadow: 0 10px 18px rgba(106, 141, 224, 0.26);
+    }
+
+    .calendar-cell.selected {
+      border-color: rgba(87, 120, 201, 0.42);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    #todoInput, #habitInput {
+      flex: 1;
+      min-width: 0;
+      padding: 14px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f9fbff;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
+
+    #todoInput:focus, #habitInput:focus {
+      border-color: rgba(106, 141, 224, 0.55);
+      box-shadow: 0 0 0 4px rgba(106, 141, 224, 0.12);
+    }
+
+    .add-btn {
+      padding: 0 16px;
+      border-radius: 16px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    #todoList, #habitList {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 0;
+      display: grid;
+      gap: 9px;
+    }
+
+    .todo-item, .habit-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f8fbff;
+      border: 1px solid rgba(108, 136, 187, 0.12);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 8px 18px rgba(112, 134, 173, 0.06);
+    }
+
+    .todo-item { cursor: grab; }
+    .todo-item.dragging { opacity: 0.5; }
+    .habit-item { background: var(--habit-bg); }
+
+    .todo-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(106, 141, 224, 0.45);
+      background: white;
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .todo-check:checked {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .todo-check:checked::after {
+      content: "✓";
+      color: white;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .todo-text, .habit-text {
+      flex: 1;
+      font-size: 14px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: #97a1b6;
+    }
+
+    .tag {
+      padding: 5px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--habit-chip);
+      color: var(--primary-dark);
+      flex-shrink: 0;
+    }
+
+    .delete-btn {
+      border: none;
+      background: rgba(255,255,255,0.9);
+      border-radius: 12px;
+      width: 34px;
+      height: 34px;
+      cursor: pointer;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .empty-text {
+      text-align: center;
+      color: var(--sub);
+      font-size: 14px;
+      padding: 16px 8px 8px;
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--sub);
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(34, 50, 77, 0.92);
+      color: white;
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s ease;
+      z-index: 20;
+      text-align: center;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #storyCapture {
+      position: fixed;
+      left: -99999px;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      padding: 120px 84px 110px;
+      color: white;
+      background: linear-gradient(180deg, #7ea2f0, #5c7fd8);
+    }
+
+    .story-shell {
+      height: 100%;
+      border-radius: 60px;
+      padding: 44px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(10px);
+    }
+
+    .story-hamster { font-size: 104px; text-align: center; margin-bottom: 10px; }
+    .story-date { text-align: center; font-size: 54px; font-weight: 800; }
+    .story-level { text-align: center; font-size: 32px; margin-top: 14px; opacity: 0.96; }
+    .story-percent { text-align: center; font-size: 96px; font-weight: 900; line-height: 1.05; margin: 28px 0 36px; }
+    .story-card {
+      min-height: 860px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 38px;
+      padding: 34px 36px;
+    }
+    .story-section-title { font-size: 34px; font-weight: 800; margin-bottom: 16px; }
+    .story-list { white-space: pre-line; font-size: 34px; line-height: 1.58; }
+    .story-footer { position: absolute; left: 0; right: 0; bottom: 88px; text-align: center; font-size: 42px; font-weight: 800; }
+
+    @media (max-width: 375px) {
+      .hero-grid { grid-template-columns: 78px 1fr; }
+      .hamster-card { width: 78px; height: 78px; font-size: 36px; border-radius: 20px; }
+      .title { font-size: 20px; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-icon">🐹</div>
+        <div>
+          <div class="eyebrow">DAILY PLANNER</div>
+          <div class="title">Hamster Planner</div>
+          <div class="subtitle" id="todaySummary">오늘도 귀엽게 생산성 채우기</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="pill" id="levelInfo">Lv.1 ✨ 0/5</button>
+        <button class="install-btn" id="installBtn">앱으로 설치</button>
+        <button class="icon-btn" id="captureBtn" title="스토리 저장">📸</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="hero-grid">
+        <div class="hamster-card" id="hamsterArea">🐹</div>
+        <div>
+          <h2 id="hamsterTitle">아기 햄스터와 오늘 할 일 시작!</h2>
+          <p id="hamsterMessage">작은 성취가 큰 변화를 만들어요 ✨</p>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-label">선택한 날짜</div>
+          <div class="stat-value" id="selectedDateLabel">-</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">완료율</div>
+          <div class="stat-value" id="progressLabel">0%</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">완료 개수</div>
+          <div class="stat-value" id="doneCountLabel">0개</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">습관 개수</div>
+          <div class="stat-value" id="habitCountLabel">0개</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-title">달력 보기</div>
+          <div class="section-sub">색으로 그날의 달성률이 보여요</div>
+        </div>
+      </div>
+
+      <div class="calendar-labels">
+        <div class="weekday">일</div>
+        <div class="weekday">월</div>
+        <div class="weekday">화</div>
+        <div class="weekday">수</div>
+        <div class="weekday">목</div>
+        <div class="weekday">금</div>
+        <div class="weekday">토</div>
+      </div>
+      <div class="calendar" id="calendar"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-title">고정 습관 루틴</div>
+          <div class="section-sub">매일 자동으로 붙는 반복 To-do예요</div>
+        </div>
+        <button class="soft-btn" id="syncHabitsBtn">오늘 루틴 다시 불러오기</button>
+      </div>
+
+      <div class="input-row">
+        <input id="habitInput" placeholder="예: 약 먹기, 세수하기, 물 마시기" />
+        <button class="add-btn" id="addHabitBtn">＋</button>
+      </div>
+
+      <ul id="habitList"></ul>
+      <div class="hint">여기에 넣은 습관은 날짜를 바꿔도 자동으로 그날 To-do에 붙어요. 이미 있는 습관은 중복 추가되지 않아요.</div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-title">오늘 To-do</div>
+          <div class="section-sub">체크하면 경험치가 올라가요</div>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <input id="todoInput" placeholder="예: 물 2L 마시기, 운동 30분 🐾" />
+        <button class="add-btn" id="addBtn">＋</button>
+      </div>
+
+      <ul id="todoList"></ul>
+      <div class="hint">꾹 눌러 드래그하면 순서를 바꿀 수 있어요. 루틴 배지가 붙은 항목은 고정 습관에서 온 할 일이에요.</div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="storyCapture">
+    <div class="story-shell">
+      <div class="story-hamster" id="storyHamster"></div>
+      <div class="story-date" id="storyDate"></div>
+      <div class="story-level" id="storyLevel"></div>
+      <div class="story-percent" id="storyPercent"></div>
+      <div class="story-card">
+        <div class="story-section-title">오늘 To-do</div>
+        <div class="story-list" id="storyTodos"></div>
+      </div>
+      <div class="story-footer" id="storyFooter"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentDate = new Date();
+    let todos = [];
+    let habits = [];
+    let previousLevel = 1;
+    let dragStartIndex = null;
+    let deferredPrompt = null;
+
+    const TOAST_DURATION = 1800;
+    const HABITS_STORAGE_KEY = "hamster-habits-v1";
+
+    function formatKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}.${m}.${d}`;
+    }
+
+    function createId(prefix = "item") {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function normalizeTodo(todo) {
+      if (!todo || typeof todo !== "object") return null;
+      const text = String(todo.text || "").trim();
+      if (!text) return null;
+
+      return {
+        id: todo.id || createId(todo.source === "habit" ? "habit" : "todo"),
+        text,
+        completed: !!todo.completed,
+        source: todo.source === "habit" ? "habit" : "manual",
+        habitId: todo.habitId || null
+      };
+    }
+
+    function getStoredTodos(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map(normalizeTodo).filter(Boolean);
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function getStoredHabits() {
+      try {
+        const raw = localStorage.getItem(HABITS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .map((item) => {
+            if (!item) return null;
+            const text = String(item.text || "").trim();
+            if (!text) return null;
+            return { id: item.id || createId("habit"), text };
+          })
+          .filter(Boolean);
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveHabits() {
+      localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(habits));
+    }
+
+    function getAllTodoKeys() {
+      return Object.keys(localStorage).filter((key) => /^\d{4}-\d{2}-\d{2}$/.test(key));
+    }
+
+    function calculateTotalCompleted() {
+      let total = 0;
+      getAllTodoKeys().forEach((key) => {
+        const dayTodos = getStoredTodos(key);
+        total += dayTodos.filter((item) => item && item.completed).length;
+      });
+      return total;
+    }
+
+    function calculateLevel(exp) {
+      let level = 1;
+      let need = 5;
+
+      while (exp >= need) {
+        exp -= need;
+        level += 1;
+        need = level * 5;
+      }
+
+      return { level, currentExp: exp, nextNeed: need };
+    }
+
+    function getEvolution(level) {
+      if (level >= 20) return { icon: "🐹🌈", title: "궁극 햄스터" };
+      if (level >= 15) return { icon: "🐹🔥", title: "불꽃 햄스터" };
+      if (level >= 10) return { icon: "🐹🚀", title: "전설 햄스터" };
+      if (level >= 7) return { icon: "🐹👑", title: "생산성 왕" };
+      if (level >= 5) return { icon: "🐹🕶️", title: "계획 마스터" };
+      if (level >= 3) return { icon: "🐹📚", title: "공부 햄스터" };
+      return { icon: "🐹", title: "아기 햄스터" };
+    }
+
+    function getHamsterMessage(level) {
+      const beginner = [
+        "오늘도 한 칸씩 채워봐요 ✨",
+        "작은 성취가 큰 변화를 만들어요 🐾",
+        "첫 체크 한 번이 제일 중요해요!"
+      ];
+      const medium = [
+        "이제 제법 계획러 같아요 🕶️",
+        "꾸준함이 진짜 실력이에요 💙",
+        "하나씩 끝내면 오늘이 예뻐져요"
+      ];
+      const high = [
+        "와... 오늘 폼 좋은데요? 🚀",
+        "햄스터가 완전 집중 모드예요 🔥",
+        "이 기세면 오늘 다 깰 수 있어요!"
+      ];
+
+      const source = level >= 7 ? high : level >= 4 ? medium : beginner;
+      return source[Math.floor(Math.random() * source.length)];
+    }
+
+    function getFooterText(level) {
+      if (level >= 20) return "궁극 햄스터 각성 🌈";
+      if (level >= 15) return "불꽃 성장 중 🔥";
+      if (level >= 10) return "전설 탄생 🚀";
+      if (level >= 7) return "생산성 폭발 💥";
+      if (level >= 5) return "계획 마스터 모드 🕶️";
+      if (level >= 3) return "습관 형성 중 📚";
+      return "성장 중 ✨";
+    }
+
+    function getStoryBackground(level) {
+      if (level >= 20) return "linear-gradient(180deg, #a16cff, #6d53ff)";
+      if (level >= 15) return "linear-gradient(180deg, #ff9a73, #ff6f61)";
+      if (level >= 10) return "linear-gradient(180deg, #7f80ff, #655cff)";
+      if (level >= 7) return "linear-gradient(180deg, #7ea2f0, #5d81dd)";
+      return "linear-gradient(180deg, #84a9f7, #6a8de0)";
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), TOAST_DURATION);
+    }
+
+    function celebrate() {
+      const area = document.getElementById("hamsterArea");
+      area.style.transform = "rotate(10deg) scale(1.05)";
+      setTimeout(() => { area.style.transform = "rotate(-10deg) scale(1.03)"; }, 130);
+      setTimeout(() => { area.style.transform = "rotate(0deg) scale(1)"; }, 260);
+    }
+
+    function saveTodos() {
+      localStorage.setItem(formatKey(currentDate), JSON.stringify(todos));
+    }
+
+    function syncHabitTodosForCurrentDate(save = true) {
+      if (!habits.length) return false;
+
+      const existingHabitIds = new Set(
+        todos.filter((item) => item.source === "habit" && item.habitId).map((item) => item.habitId)
+      );
+
+      let changed = false;
+      habits.forEach((habit) => {
+        if (!existingHabitIds.has(habit.id)) {
+          todos.unshift({
+            id: createId("todo"),
+            text: habit.text,
+            completed: false,
+            source: "habit",
+            habitId: habit.id
+          });
+          changed = true;
+        }
+      });
+
+      if (changed && save) saveTodos();
+      return changed;
+    }
+
+    function loadTodos() {
+      todos = getStoredTodos(formatKey(currentDate));
+      syncHabitTodosForCurrentDate(true);
+      render();
+    }
+
+    function loadHabits() {
+      habits = getStoredHabits();
+      renderHabits();
+    }
+
+    function updateHeroStats() {
+      const done = todos.filter((item) => item.completed).length;
+      const percent = todos.length ? Math.round((done / todos.length) * 100) : 0;
+      document.getElementById("selectedDateLabel").textContent = formatDisplayDate(currentDate).slice(5);
+      document.getElementById("progressLabel").textContent = `${percent}%`;
+      document.getElementById("doneCountLabel").textContent = `${done}개`;
+      document.getElementById("habitCountLabel").textContent = `${habits.length}개`;
+      document.getElementById("todaySummary").textContent = `${formatDisplayDate(currentDate)} · 완료 ${done}/${todos.length}`;
+    }
+
+    function updateLevel(showAlert = false) {
+      const totalExp = calculateTotalCompleted();
+      const result = calculateLevel(totalExp);
+      const evo = getEvolution(result.level);
+
+      document.getElementById("levelInfo").textContent = `Lv.${result.level} ✨ ${result.currentExp}/${result.nextNeed}`;
+      document.getElementById("hamsterArea").textContent = evo.icon;
+      document.getElementById("hamsterTitle").textContent = `${evo.title}와 오늘 할 일 진행 중`;
+      document.getElementById("hamsterMessage").textContent = getHamsterMessage(result.level);
+
+      if (showAlert && result.level > previousLevel) {
+        showToast(`🎉 레벨업! ${evo.title}로 진화했어요`);
+      }
+
+      previousLevel = result.level;
+      return result;
+    }
+
+    function addTodo() {
+      const input = document.getElementById("todoInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      todos.push({ id: createId("todo"), text, completed: false, source: "manual", habitId: null });
+      input.value = "";
+      saveTodos();
+      render();
+      renderCalendar();
+      showToast("할 일을 추가했어요 🐹");
+    }
+
+    function addHabit() {
+      const input = document.getElementById("habitInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (habits.some((item) => item.text === text)) {
+        showToast("같은 루틴이 이미 있어요 🐹");
+        return;
+      }
+
+      const habit = { id: createId("habit"), text };
+      habits.unshift(habit);
+      input.value = "";
+      saveHabits();
+      renderHabits();
+      const added = syncHabitTodosForCurrentDate(true);
+      render();
+      renderCalendar();
+      showToast(added ? "고정 습관을 추가했어요. 오늘 목록에도 넣어뒀어요 ✨" : "고정 습관을 추가했어요 ✨");
+    }
+
+    function toggleTodo(index) {
+      const wasCompleted = todos[index].completed;
+      todos[index].completed = !todos[index].completed;
+      saveTodos();
+
+      if (!wasCompleted && todos[index].completed) {
+        celebrate();
+        showToast("완료 체크! 경험치 +1 ✨");
+      }
+
+      updateLevel(true);
+      render();
+      renderCalendar();
+    }
+
+    function deleteTodo(index) {
+      const item = todos[index];
+      todos.splice(index, 1);
+      saveTodos();
+      updateLevel(false);
+      render();
+      renderCalendar();
+      showToast(item?.source === "habit" ? "오늘 루틴에서만 숨겼어요" : "할 일을 삭제했어요");
+    }
+
+    function deleteHabit(index) {
+      const target = habits[index];
+      if (!target) return;
+      habits.splice(index, 1);
+      saveHabits();
+      todos = todos.filter((item) => item.habitId !== target.id);
+      saveTodos();
+      renderHabits();
+      render();
+      renderCalendar();
+      updateLevel(false);
+      showToast("고정 습관을 삭제했어요");
+    }
+
+    function moveTodo(fromIndex, toIndex) {
+      if (fromIndex === toIndex) return;
+      const item = todos.splice(fromIndex, 1)[0];
+      todos.splice(toIndex, 0, item);
+      saveTodos();
+      render();
+    }
+
+    function renderHabits() {
+      const list = document.getElementById("habitList");
+      list.innerHTML = "";
+
+      if (habits.length === 0) {
+        list.innerHTML = `<li class="empty-text">아직 고정 루틴이 없어요. 매일 반복할 습관을 먼저 넣어봐요 💙</li>`;
+        updateHeroStats();
+        return;
+      }
+
+      habits.forEach((habit, index) => {
+        const li = document.createElement("li");
+        li.className = "habit-item";
+
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = "매일";
+
+        const text = document.createElement("span");
+        text.className = "habit-text";
+        text.textContent = habit.text;
+
+        const del = document.createElement("button");
+        del.className = "delete-btn";
+        del.textContent = "🗑️";
+        del.addEventListener("click", () => deleteHabit(index));
+
+        li.appendChild(tag);
+        li.appendChild(text);
+        li.appendChild(del);
+        list.appendChild(li);
+      });
+
+      updateHeroStats();
+    }
+
+    function render() {
+      const list = document.getElementById("todoList");
+      list.innerHTML = "";
+      updateHeroStats();
+
+      if (todos.length === 0) {
+        list.innerHTML = `<li class="empty-text">아직 할 일이 없어요. 위 입력칸에 하나 적어볼까요? 🐹</li>`;
+        return;
+      }
+
+      todos.forEach((todo, index) => {
+        const li = document.createElement("li");
+        li.className = "todo-item";
+        if (todo.completed) li.classList.add("completed");
+        li.draggable = true;
+
+        li.addEventListener("dragstart", () => {
+          dragStartIndex = index;
+          li.classList.add("dragging");
+        });
+
+        li.addEventListener("dragend", () => li.classList.remove("dragging"));
+        li.addEventListener("dragover", (event) => event.preventDefault());
+        li.addEventListener("drop", (event) => {
+          event.preventDefault();
+          if (dragStartIndex !== null) {
+            moveTodo(dragStartIndex, index);
+            dragStartIndex = null;
+          }
+        });
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "todo-check";
+        checkbox.checked = !!todo.completed;
+        checkbox.addEventListener("change", () => toggleTodo(index));
+
+        const span = document.createElement("span");
+        span.className = "todo-text";
+        span.textContent = todo.text;
+
+        li.appendChild(checkbox);
+        li.appendChild(span);
+
+        if (todo.source === "habit") {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = "루틴";
+          li.appendChild(tag);
+        }
+
+        const del = document.createElement("button");
+        del.className = "delete-btn";
+        del.textContent = "🗑️";
+        del.addEventListener("click", () => deleteTodo(index));
+
+        li.appendChild(del);
+        list.appendChild(li);
+      });
+    }
+
+    function renderCalendar() {
+      const cal = document.getElementById("calendar");
+      cal.innerHTML = "";
+
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const today = new Date();
+      const firstDay = new Date(year, month, 1).getDay();
+      const lastDate = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        const blank = document.createElement("div");
+        blank.className = "calendar-cell empty";
+        cal.appendChild(blank);
+      }
+
+      for (let dayNum = 1; dayNum <= lastDate; dayNum++) {
+        const cell = document.createElement("div");
+        cell.className = "calendar-cell";
+        cell.textContent = dayNum;
+
+        const thisDate = new Date(year, month, dayNum);
+        const key = formatKey(thisDate);
+        const dayTodos = getStoredTodos(key);
+        const done = dayTodos.filter((item) => item.completed).length;
+        const ratio = dayTodos.length ? done / dayTodos.length : 0;
+
+        if (ratio > 0.7) cell.style.background = "var(--success)";
+        else if (ratio > 0.3) cell.style.background = "var(--mid)";
+        else if (ratio > 0) cell.style.background = "var(--low)";
+
+        if (thisDate.toDateString() === today.toDateString()) cell.classList.add("today");
+        if (thisDate.toDateString() === currentDate.toDateString()) cell.classList.add("selected");
+
+        cell.addEventListener("click", () => {
+          currentDate = thisDate;
+          loadTodos();
+          renderCalendar();
+        });
+
+        cal.appendChild(cell);
+      }
+    }
+
+    async function saveImage() {
+      const levelResult = calculateLevel(calculateTotalCompleted());
+      const evo = getEvolution(levelResult.level);
+      const completedTodos = todos.filter((item) => item.completed);
+      const percent = todos.length ? Math.round((completedTodos.length / todos.length) * 100) : 0;
+
+      document.getElementById("storyCapture").style.background = getStoryBackground(levelResult.level);
+      document.getElementById("storyHamster").textContent = `${evo.icon} ✨`;
+      document.getElementById("storyDate").textContent = formatDisplayDate(currentDate);
+      document.getElementById("storyLevel").textContent = `Lv.${levelResult.level} · ${evo.title}`;
+      document.getElementById("storyPercent").textContent = `${percent}% 완료`;
+      document.getElementById("storyFooter").textContent = getFooterText(levelResult.level);
+
+      const storyTodos = document.getElementById("storyTodos");
+      storyTodos.textContent = todos.length === 0
+        ? "오늘 기록한 할 일이 아직 없어요 🐹"
+        : todos.map((item) => `${item.completed ? "✔" : "▫"} ${item.text}${item.source === "habit" ? " · 루틴" : ""}`).join("
+");
+
+      const btn = document.getElementById("captureBtn");
+      btn.style.visibility = "hidden";
+
+      try {
+        const canvas = await html2canvas(document.getElementById("storyCapture"), {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: null
+        });
+
+        const link = document.createElement("a");
+        link.download = `${formatKey(currentDate)}-hamster-story.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        showToast("스토리 이미지를 저장했어요 📸");
+      } catch (error) {
+        alert("이미지 저장 중 오류가 났어요 😢");
+      } finally {
+        btn.style.visibility = "visible";
+      }
+    }
+
+    async function registerServiceWorker() {
+      if (!("serviceWorker" in navigator)) return;
+
+      try {
+        await navigator.serviceWorker.register("./service-worker.js");
+        console.log("Service Worker 등록 완료");
+      } catch (error) {
+        console.error("Service Worker 등록 실패", error);
+      }
+    }
+
+    function setupPWAInstall() {
+      const installBtn = document.getElementById("installBtn");
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        installBtn.style.display = "inline-flex";
+      });
+
+      installBtn.addEventListener("click", async () => {
+        if (!deferredPrompt) {
+          showToast("iPhone Safari는 공유 버튼 → 홈 화면에 추가로 설치해요");
+          return;
+        }
+
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        installBtn.style.display = "none";
+      });
+
+      window.addEventListener("appinstalled", () => {
+        installBtn.style.display = "none";
+        showToast("홈 화면에 설치 완료! 🎉");
+      });
+    }
+
+    function bindEvents() {
+      document.getElementById("addBtn").addEventListener("click", addTodo);
+      document.getElementById("addHabitBtn").addEventListener("click", addHabit);
+      document.getElementById("captureBtn").addEventListener("click", saveImage);
+      document.getElementById("syncHabitsBtn").addEventListener("click", () => {
+        const changed = syncHabitTodosForCurrentDate(true);
+        render();
+        renderCalendar();
+        showToast(changed ? "오늘 루틴을 다시 불러왔어요" : "이미 오늘 루틴이 다 들어가 있어요");
+      });
+      document.getElementById("todoInput").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") addTodo();
+      });
+      document.getElementById("habitInput").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") addHabit();
+      });
+    }
+
+    function init() {
+      habits = getStoredHabits();
+      previousLevel = calculateLevel(calculateTotalCompleted()).level;
+      bindEvents();
+      setupPWAInstall();
+      registerServiceWorker();
+      updateLevel(false);
+      renderHabits();
+      loadTodos();
+      renderCalendar();
+    }
+
+    init();
+  </script>
+</body>
+</html>
